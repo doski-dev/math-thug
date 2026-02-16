@@ -1,0 +1,20 @@
+{
+  "name": "Math Tug of War",
+  "short_name": "MathTug",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#e0f7fa",
+  "theme_color": "#3498db",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2919/2919575.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2919/2919575.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

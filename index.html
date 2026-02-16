@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Math Tug of War</title>
+    
+    <!-- PWA Setup -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2919/2919575.png">
+    <meta name="theme-color" content="#3498db">
+
+    <style>
+        :root {
+            --primary-blue: #3498db;
+            --primary-red: #e74c3c;
+            --rope-color: #8d6e63;
+            --grass-color: #7cb342;
+            --sky-color: #e0f7fa;
+            --text-color: #333;
+            --card-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--sky-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* --- Header --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: #fff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .logo {
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .score-board {
+            display: flex;
+            gap: 15px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .score-blue { color: var(--primary-blue); }
+        .score-red { color: var(--primary-red); }
+
+        .timer {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #555;
+        }
+
+        /* --- Game Area --- */
+        #game-stage {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .scenery {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 30%;
+            background: linear-gradient(to top, var(--grass-color), #aed581);
+            z-index: 0;
+        }
+
+        /* The Rope */
+        .rope-container {
+            width: 100%;
+            height: 10px;
+            position: absolute;
+            top: 50%;
+            left: 0;
+            z-index: 1;
+        }
+
+        .rope-line {
+            width: 100%;
+            height: 12px;
+            background: repeating-linear-gradient(
+                90deg,
+                var(--rope-color),
+                var(--rope-color) 20px,
+                #6d4c41 20px,
+                #6d4c41 40px
+            );
+            position: relative;
+            border-radius: 10px;
+            transform-origin: center; 
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .flag-marker {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            width: 4px;
+            height: 40px;
+            background: red;
+            z-index: 2;
+            transform: translateX(-50%);
+        }
+        
+        .flag-marker::after {
+            content: 'VS';
+            position: absolute;
+            top: -20px;
+            left: -10px;
+            background: #333;
+            color: white;
+            font-size: 10px;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+
+        /* Characters */
+        .character {
+            position: absolute;
+            top: calc(50% - 60px);
+            width: 80px;
+            height: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 3;
+        }
+
+        .char-blue { left: -20px; }
+        .char-red { right: -20px; }
+
+        .char-body {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #fff;
+            border: 4px solid;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        .char-blue .char-body { border-color: var(--primary-blue); color: var(--primary-blue); }
+        .char-red .char-body { border-color: var(--primary-red); color: var(--primary-red); }
+
+        .char-base {
+            width: 40px;
+            height: 20px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 50%;
+            margin-top: -5px;
+        }
+
+        .arm {
+            position: absolute;
+            top: 30px;
+            width: 40px;
+            height: 10px;
+            background: #fff;
+            border: 2px solid #ccc;
+        }
+        .char-blue .arm { right: -20px; transform: rotate(-10deg); }
+        .char-red .arm { left: -20px; transform: rotate(10deg); }
+
+        /* --- Math Interface --- */
+        #math-interface {
+            padding: 20px;
+            background: #fff;
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+            z-index: 10;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .question-box {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--text-color);
+            margin-bottom: 10px;
+            min-height: 60px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .option-btn {
+            background: #f0f4f8;
+            border: 2px solid #dce4ec;
+            border-radius: 12px;
+            padding: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #555;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-btn:active { transform: scale(0.95); }
+        .option-btn:hover { background: #e1e8ed; border-color: #cbd5e0; }
+
+        /* --- Screens --- */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            padding: 20px;
+            text-align: center;
+            transition: opacity 0.3s;
+        }
+
+        .screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        h1 { color: var(--primary-blue); margin-bottom: 10px; }
+        h2 { color: var(--text-color); margin-bottom: 30px; }
+        p { color: #666; margin-bottom: 20px; line-height: 1.5; }
+
+        .btn-primary {
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.4);
+            margin: 10px;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text-color);
+            border: 2px solid #ddd;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            font-weight: bold;
+        }
+
+        .btn-group { display: flex; flex-direction: column; width: 100%; max-width: 300px; }
+        .difficulty-select { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+        
+        .diff-btn {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            background: #fff;
+            cursor: pointer;
+        }
+        .diff-btn.active { border-color: var(--primary-blue); background: #ebf5fb; color: var(--primary-blue); }
+
+        /* Feedback animation */
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+        .feedback-text {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: 900;
+            font-size: 3rem;
+            color: #fff;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 15;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo"><span>🤼</span> Tug of War</div>
+        <div class="timer" id="timer">60s</div>
+        <div class="score-board">
+            <span class="score-blue" id="score-p1">0</span>
+            <span>-</span>
+            <span class="score-red" id="score-p2">0</span>
+        </div>
+    </header>
+
+    <!-- Game Stage -->
+    <main id="game-stage">
+        <div class="scenery"></div>
+        <div class="rope-container">
+            <div class="rope-line" id="rope">
+                <div class="flag-marker"></div>
+            </div>
+        </div>
+        <div class="character char-blue" id="char-blue">
+            <div class="arm"></div>
+            <div class="char-body">😃</div>
+            <div class="char-base"></div>
+        </div>
+        <div class="character char-red" id="char-red">
+            <div class="arm"></div>
+            <div class="char-body">🤖</div>
+            <div class="char-base"></div>
+        </div>
+    </main>
+
+    <!-- Interaction Area -->
+    <section id="math-interface">
+        <div style="font-size: 0.9rem; color: #888; text-transform: uppercase; letter-spacing: 1px;">Your Turn (Blue)</div>
+        <div class="question-box" id="question">5 + 10 = ?</div>
+        <div class="options-grid" id="options"></div>
+    </section>
+
+    <!-- Menu Screen -->
+    <div id="menu-screen" class="screen">
+        <h1>Math Tug of War</h1>
+        <p>Solve math problems to pull the rope!</p>
+        <div class="btn-group">
+            <button class="btn-primary" onclick="showModeSelect()">Play vs Computer</button>
+            <button class="btn-secondary" onclick="startLocalMultiplayer()">Play vs Player (Local)</button>
+        </div>
+    </div>
+
+    <!-- Difficulty Select Screen -->
+    <div id="difficulty-screen" class="screen hidden">
+        <h2>Select Difficulty</h2>
+        <div class="difficulty-select">
+            <button class="diff-btn" onclick="setDifficulty('easy', this)">Easy</button>
+            <button class="diff-btn active" onclick="setDifficulty('medium', this)">Medium</button>
+            <button class="diff-btn" onclick="setDifficulty('hard', this)">Hard</button>
+        </div>
+        <button class="btn-primary" onclick="startComputerGame()">Start Game</button>
+        <button class="btn-secondary" onclick="showMenu()">Back</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="game-over-screen" class="screen hidden">
+        <h1 id="winner-text">Blue Wins!</h1>
+        <div class="score-board" style="font-size: 3rem; margin: 20px;">
+            <span class="score-blue" id="final-score-p1">0</span>
+            <span>-</span>
+            <span class="score-red" id="final-score-p2">0</span>
+        </div>
+        <p id="end-reason">Time's up!</p>
+        <button class="btn-primary" onclick="showMenu()">Play Again</button>
+    </div>
+
+    <script>
+        const state = {
+            mode: 'computer',
+            difficulty: 'medium',
+            isPlaying: false,
+            scoreP1: 0,
+            scoreP2: 0,
+            ropePosition: 0,
+            timeLeft: 60,
+            timerInterval: null,
+            computerTimer: null,
+            currentQuestion: null,
+            turn: 'p1'
+        };
+
+        const ui = {
+            menu: document.getElementById('menu-screen'),
+            difficulty: document.getElementById('difficulty-screen'),
+            gameOver: document.getElementById('game-over-screen'),
+            timer: document.getElementById('timer'),
+            scoreP1: document.getElementById('score-p1'),
+            scoreP2: document.getElementById('score-p2'),
+            finalScoreP1: document.getElementById('final-score-p1'),
+            finalScoreP2: document.getElementById('final-score-p2'),
+            question: document.getElementById('question'),
+            options: document.getElementById('options'),
+            rope: document.getElementById('rope'),
+            charBlue: document.getElementById('char-blue'),
+            charRed: document.getElementById('char-red'),
+            winnerText: document.getElementById('winner-text'),
+            endReason: document.getElementById('end-reason')
+        };
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function showMenu() {
+            hideAllScreens();
+            ui.menu.classList.remove('hidden');
+        }
+
+        function showModeSelect() {
+            hideAllScreens();
+            ui.difficulty.classList.remove('hidden');
+        }
+
+        function hideAllScreens() {
+            document.querySelectorAll('.screen').forEach(el => el.classList.add('hidden'));
+        }
+
+        function setDifficulty(level, btn) {
+            state.difficulty = level;
+            document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function startComputerGame() {
+            state.mode = 'computer';
+            let duration = 60;
+            if(state.difficulty === 'easy') duration = 90; 
+            startGame(duration);
+        }
+
+        function startLocalMultiplayer() {
+            state.mode = 'local';
+            startGame(90);
+        }
+
+        function startGame(duration) {
+            state.isPlaying = true;
+            state.scoreP1 = 0;
+            state.scoreP2 = 0;
+            state.ropePosition = 0;
+            state.timeLeft = duration;
+            state.turn = 'p1';
+            
+            ui.scoreP1.textContent = '0';
+            ui.scoreP2.textContent = '0';
+            ui.timer.textContent = state.timeLeft + 's';
+            hideAllScreens();
+            updateRopeVisuals();
+
+            generateQuestion();
+            
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                state.timeLeft--;
+                ui.timer.textContent = state.timeLeft + 's';
+                if (state.timeLeft <= 0) endGame('Time\'s up!');
+            }, 1000);
+
+            if (state.mode === 'computer') scheduleComputerMove();
+        }
+
+        function generateQuestion() {
+            if (!state.isPlaying) return;
+            let n1, n2, answer, operator;
+            const diff = state.difficulty;
+            
+            if (diff === 'easy') {
+                n1 = Math.floor(Math.random() * 10) + 1;
+                n2 = Math.floor(Math.random() * 10) + 1;
+                operator = '+';
+            } else if (diff === 'medium') {
+                n1 = Math.floor(Math.random() * 20) + 5;
+                n2 = Math.floor(Math.random() * 20) + 1;
+                operator = Math.random() > 0.5 ? '+' : '-';
+                if (operator === '-' && n1 < n2) [n1, n2] = [n2, n1];
+            } else {
+                n1 = Math.floor(Math.random() * 12) + 2;
+                n2 = Math.floor(Math.random() * 10) + 1;
+                operator = Math.random() > 0.6 ? (Math.random()>0.5 ? '+' : '-') : '×';
+                if (operator === '-' && n1 < n2) [n1, n2] = [n2, n1];
+            }
+
+            if (operator === '+') answer = n1 + n2;
+            else if (operator === '-') answer = n1 - n2;
+            else answer = n1 * n2;
+
+            state.currentQuestion = { text: `${n1} ${operator} ${n2} = ?`, answer: answer };
+
+            let options = new Set();
+            options.add(answer);
+            while(options.size < 4) {
+                let offset = Math.floor(Math.random() * 10) - 5;
+                let fake = answer + offset;
+                if (fake >= 0 && fake !== answer) options.add(fake);
+                if (diff === 'hard' && options.size < 4) {
+                    options.add(answer + Math.floor(Math.random() * 20));
+                }
+            }
+
+            ui.question.textContent = state.currentQuestion.text;
+            ui.options.innerHTML = '';
+            
+            Array.from(options).sort(() => Math.random() - 0.5).forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.onclick = () => handleAnswer(opt);
+                ui.options.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selected) {
+            if (!state.isPlaying) return;
+            const correct = selected === state.currentQuestion.answer;
+            const activePlayer = state.mode === 'computer' ? 'p1' : state.turn;
+
+            if (correct) {
+                playTone(600, 'sine', 0.1);
+                showFeedback('Correct!', true);
+                if (activePlayer === 'p1') {
+                    state.scoreP1++;
+                    state.ropePosition -= 15;
+                } else {
+                    state.scoreP2++;
+                    state.ropePosition += 15;
+                }
+                updateRopeVisuals();
+                checkWinCondition();
+                
+                if (state.isPlaying) {
+                    if (state.mode === 'local') {
+                        state.turn = state.turn === 'p1' ? 'p2' : 'p1';
+                    }
+                    generateQuestion();
+                    if(state.mode === 'computer') scheduleComputerMove();
+                }
+            } else {
+                playTone(200, 'sawtooth', 0.2);
+                showFeedback('Wrong!', false);
+                ui.options.style.backgroundColor = '#ffebee';
+                setTimeout(() => ui.options.style.backgroundColor = '', 200);
+                if (state.mode === 'local') {
+                    state.turn = state.turn === 'p1' ? 'p2' : 'p1';
+                    generateQuestion();
+                }
+            }
+        }
+
+        function scheduleComputerMove() {
+            if (!state.isPlaying) return;
+            if (state.timerInterval) clearTimeout(state.computerTimer);
+
+            let reactionTime = 4000; // Easy: 4s
+            if (state.difficulty === 'medium') reactionTime = 2500; // Medium: 2.5s
+            if (state.difficulty === 'hard') reactionTime = 1500; // Hard: 1.5s
+
+            state.computerTimer = setTimeout(() => {
+                let accuracy = 0.65; // Easy: 65%
+                if (state.difficulty === 'medium') accuracy = 0.85; // Medium: 85%
+                if (state.difficulty === 'hard') accuracy = 0.95; // Hard: 95%
+
+                if (Math.random() < accuracy) {
+                    playTone(300, 'square', 0.1);
+                    showFeedback('CPU Correct!', false);
+                    state.scoreP2++;
+                    state.ropePosition += 15;
+                    updateRopeVisuals();
+                    checkWinCondition();
+                    if(state.isPlaying) {
+                        generateQuestion();
+                        scheduleComputerMove();
+                    }
+                } else {
+                    scheduleComputerMove();
+                }
+            }, reactionTime);
+        }
+
+        function updateRopeVisuals() {
+            if (state.ropePosition < -150) state.ropePosition = -150;
+            if (state.ropePosition > 150) state.ropePosition = 150;
+
+            ui.scoreP1.textContent = state.scoreP1;
+            ui.scoreP2.textContent = state.scoreP2;
+            ui.rope.style.transform = `translateX(${state.ropePosition}px)`;
+            ui.charBlue.style.transform = `translateX(${state.ropePosition / 2}px)`;
+            ui.charRed.style.transform = `translateX(${state.ropePosition / 2}px)`;
+        }
+
+        function showFeedback(text, isLeft) {
+            const el = document.createElement('div');
+            el.className = 'feedback-text';
+            el.textContent = text;
+            if (isLeft) el.style.left = '30%';
+            else el.style.left = '70%';
+            el.style.color = isLeft ? 'var(--primary-blue)' : 'var(--primary-red)';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function checkWinCondition() {
+            if (state.ropePosition <= -100) endGame('Blue pulled the rope!', 'Blue');
+            else if (state.ropePosition >= 100) endGame('Red pulled the rope!', 'Red');
+        }
+
+        function endGame(reason, winner) {
+            state.isPlaying = false;
+            clearInterval(state.timerInterval);
+            clearTimeout(state.computerTimer);
+
+            ui.finalScoreP1.textContent = state.scoreP1;
+            ui.finalScoreP2.textContent = state.scoreP2;
+            ui.endReason.textContent = reason;
+
+            if (winner) {
+                ui.winnerText.textContent = winner + " Wins!";
+                ui.winnerText.style.color = winner === 'Blue' ? 'var(--primary-blue)' : 'var(--primary-red)';
+            } else {
+                if (state.scoreP1 > state.scoreP2) {
+                    ui.winnerText.textContent = "Blue Wins!";
+                    ui.winnerText.style.color = 'var(--primary-blue)';
+                } else if (state.scoreP2 > state.scoreP1) {
+                    ui.winnerText.textContent = "Red Wins!";
+                    ui.winnerText.style.color = 'var(--primary-red)';
+                } else {
+                    ui.winnerText.textContent = "It's a Draw!";
+                    ui.winnerText.style.color = '#555';
+                }
+            }
+            ui.gameOver.classList.remove('hidden');
+        }
+
+        showMenu();
+    </script>
+</body>
+</html>
