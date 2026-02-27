@@ -8,15 +8,15 @@
     <!-- PWA Setup -->
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2919/2919575.png">
-    <meta name="theme-color" content="#3498db">
+    <meta name="theme-color" content="#2c3e50">
 
     <style>
         :root {
             --primary-blue: #3498db;
             --primary-red: #e74c3c;
             --rope-color: #8d6e63;
-            --grass-color: #7cb342;
-            --sky-color: #e0f7fa;
+            --grass-color: #1b5e20;
+            --sky-color: #2c3e50;
             --text-color: #333;
             --card-bg: rgba(255, 255, 255, 0.9);
         }
@@ -32,6 +32,11 @@
             margin: 0;
             padding: 0;
             background-color: var(--sky-color);
+            background-image: 
+                radial-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), 
+                radial-gradient(rgba(255,255,255,0.8) 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
             height: 100vh;
             display: flex;
             flex-direction: column;
@@ -97,7 +102,7 @@
             bottom: 0;
             width: 100%;
             height: 30%;
-            background: linear-gradient(to top, var(--grass-color), #aed581);
+            background: linear-gradient(to top, var(--grass-color), #2e7d32);
             z-index: 0;
         }
 
@@ -333,6 +338,40 @@
             animation: floatUp 1s ease-out forwards;
         }
 
+        .leaderboard-item {
+            background: #fff;
+            border: 2px solid #eee;
+            padding: 15px;
+            margin: 8px 0;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            color: #555;
+            width: 100%;
+        }
+
+        .confetti {
+            position: fixed;
+            top: -10px;
+            z-index: 100;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Animation for pulling */
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+        .pulling .char-body {
+            animation: bounce 0.3s ease-in-out;
+        }
+
     </style>
 </head>
 <body>
@@ -351,6 +390,7 @@
 
     <!-- Game Stage -->
     <main id="game-stage">
+        <div class="moon"></div>
         <div class="scenery"></div>
         <div class="rope-container">
             <div class="rope-line" id="rope">
@@ -383,6 +423,7 @@
         <div class="btn-group">
             <button class="btn-primary" onclick="showModeSelect()">Play vs Computer</button>
             <button class="btn-secondary" onclick="startLocalMultiplayer()">Play vs Player (Local)</button>
+            <button class="btn-secondary" onclick="showLeaderboard()">🏆 Leaderboard</button>
         </div>
     </div>
 
@@ -407,7 +448,20 @@
             <span class="score-red" id="final-score-p2">0</span>
         </div>
         <p id="end-reason">Time's up!</p>
+        <div id="save-score-div" style="margin-bottom: 20px; display: none;">
+            <input type="text" id="player-name" placeholder="Enter Name" maxlength="12" style="padding: 10px; font-size: 1rem; border-radius: 8px; border: 1px solid #ccc; width: 150px;">
+            <button class="btn-secondary" onclick="submitScore()" style="padding: 10px 20px; font-size: 1rem;">Save</button>
+        </div>
         <button class="btn-primary" onclick="showMenu()">Play Again</button>
+    </div>
+
+    <!-- Leaderboard Screen -->
+    <div id="leaderboard-screen" class="screen hidden">
+        <h1>🏆 Top Scores</h1>
+        <ul id="leaderboard-list" style="list-style: none; padding: 0; width: 100%; max-width: 350px;">
+            <!-- Scores injected via JS -->
+        </ul>
+        <button class="btn-secondary" onclick="showMenu()">Back</button>
     </div>
 
     <script>
@@ -479,6 +533,49 @@
                 
                 osc.start(startTime);
                 osc.stop(startTime + 0.4);
+            });
+        }
+
+        function saveScore(name, score) {
+            // Only save scores for single player mode
+            if (state.mode !== 'computer') return;
+            
+            const scores = JSON.parse(localStorage.getItem('mathTugScores') || '[]');
+            const date = new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            
+            scores.push({ name: name, score: score, date: date });
+            // Sort descending (highest score first)
+            scores.sort((a, b) => b.score - a.score);
+            // Keep top 5
+            const topScores = scores.slice(0, 5);
+            
+            localStorage.setItem('mathTugScores', JSON.stringify(topScores));
+        }
+
+        function submitScore() {
+            const nameInput = document.getElementById('player-name');
+            const name = nameInput.value.trim() || 'Player';
+            saveScore(name, state.scoreP1);
+            document.getElementById('save-score-div').style.display = 'none';
+            showLeaderboard();
+        }
+
+        function showLeaderboard() {
+            hideAllScreens();
+            const screen = document.getElementById('leaderboard-screen');
+            const list = document.getElementById('leaderboard-list');
+            screen.classList.remove('hidden');
+            
+            const scores = JSON.parse(localStorage.getItem('mathTugScores') || '[]');
+            list.innerHTML = scores.length ? '' : '<p>No high scores yet!</p>';
+            
+            scores.forEach((entry, i) => {
+                const li = document.createElement('li');
+                li.className = 'leaderboard-item';
+                // Gold border for 1st place
+                if (i === 0) li.style.borderColor = '#f1c40f';
+                li.innerHTML = `<span>#${i+1} ${entry.name || 'Player'}</span> <span>${entry.score} Pts</span>`;
+                list.appendChild(li);
             });
         }
 
@@ -605,9 +702,11 @@
                 showFeedback('Correct!', true);
                 if (activePlayer === 'p1') {
                     state.scoreP1++;
+                    animateChar(ui.charBlue);
                     state.ropePosition -= 15;
                 } else {
                     state.scoreP2++;
+                    animateChar(ui.charRed);
                     state.ropePosition += 15;
                 }
                 updateRopeVisuals();
@@ -649,6 +748,7 @@
                     playTone(300, 'square', 0.1);
                     showFeedback('CPU Correct!', false);
                     state.scoreP2++;
+                    animateChar(ui.charRed);
                     state.ropePosition += 15;
                     updateRopeVisuals();
                     checkWinCondition();
@@ -660,6 +760,11 @@
                     scheduleComputerMove();
                 }
             }, reactionTime);
+        }
+
+        function animateChar(charEl) {
+            charEl.classList.add('pulling');
+            setTimeout(() => charEl.classList.remove('pulling'), 300);
         }
 
         function updateRopeVisuals() {
@@ -689,6 +794,22 @@
             else if (state.ropePosition >= 100) endGame('Red pulled the rope!', 'Red');
         }
 
+        function startConfetti() {
+            const colors = ['#e74c3c', '#3498db', '#f1c40f', '#2ecc71', '#9b59b6'];
+            for (let i = 0; i < 50; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                el.style.width = (Math.random() * 10 + 5) + 'px';
+                el.style.height = (Math.random() * 10 + 5) + 'px';
+                el.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                el.style.animationDelay = (Math.random() * 2) + 's';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 5000);
+            }
+        }
+
         function endGame(reason, winner) {
             state.isPlaying = false;
             clearInterval(state.timerInterval);
@@ -702,19 +823,30 @@
             if (winner) {
                 ui.winnerText.textContent = winner + " Wins!";
                 ui.winnerText.style.color = winner === 'Blue' ? 'var(--primary-blue)' : 'var(--primary-red)';
+                startConfetti();
             } else {
                 if (state.scoreP1 > state.scoreP2) {
                     ui.winnerText.textContent = "Blue Wins!";
                     ui.winnerText.style.color = 'var(--primary-blue)';
+                    startConfetti();
                 } else if (state.scoreP2 > state.scoreP1) {
                     ui.winnerText.textContent = "Red Wins!";
                     ui.winnerText.style.color = 'var(--primary-red)';
+                    startConfetti();
                 } else {
                     ui.winnerText.textContent = "It's a Draw!";
                     ui.winnerText.style.color = '#555';
                 }
             }
             ui.gameOver.classList.remove('hidden');
+
+            const saveDiv = document.getElementById('save-score-div');
+            if (state.mode === 'computer') {
+                saveDiv.style.display = 'block';
+                document.getElementById('player-name').value = '';
+            } else {
+                saveDiv.style.display = 'none';
+            }
         }
 
         showMenu();

@@ -3,7 +3,7 @@
   "short_name": "MathTug",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#e0f7fa",
+  "background_color": "#2c3e50",
   "theme_color": "#3498db",
   "icons": [
     {
