@@ -74,6 +74,14 @@
             color: #555;
         }
 
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0 10px;
+        }
+
         /* --- Game Area --- */
         #game-stage {
             flex: 1;
@@ -338,6 +346,7 @@
             <span>-</span>
             <span class="score-red" id="score-p2">0</span>
         </div>
+        <button id="mute-btn" class="icon-btn" onclick="toggleMute()">🔊</button>
     </header>
 
     <!-- Game Stage -->
@@ -406,6 +415,7 @@
             mode: 'computer',
             difficulty: 'medium',
             isPlaying: false,
+            isMuted: false,
             scoreP1: 0,
             scoreP2: 0,
             ropePosition: 0,
@@ -436,6 +446,7 @@
 
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         function playTone(freq, type, duration) {
+            if (state.isMuted) return;
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = type;
@@ -446,6 +457,34 @@
             gain.connect(audioCtx.destination);
             osc.start();
             osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playGameOverSound() {
+            if (state.isMuted) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            // Play a victory fanfare
+            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                const startTime = now + (i * 0.1);
+                gain.gain.setValueAtTime(0, startTime);
+                gain.gain.linearRampToValueAtTime(0.2, startTime + 0.05);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.4);
+                
+                osc.start(startTime);
+                osc.stop(startTime + 0.4);
+            });
+        }
+
+        function toggleMute() {
+            state.isMuted = !state.isMuted;
+            document.getElementById('mute-btn').textContent = state.isMuted ? '🔇' : '🔊';
         }
 
         function showMenu() {
@@ -654,6 +693,7 @@
             state.isPlaying = false;
             clearInterval(state.timerInterval);
             clearTimeout(state.computerTimer);
+            playGameOverSound();
 
             ui.finalScoreP1.textContent = state.scoreP1;
             ui.finalScoreP2.textContent = state.scoreP2;
